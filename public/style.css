@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
-main { --board: min(calc(100vh - 264px), calc(100vw - 420px), 860px); display: grid; grid-template-columns: var(--board) minmax(300px, 400px);
+main { --board: min(calc(100vh - 264px), calc(100vw - 448px), 860px); display: grid; grid-template-columns: auto minmax(300px, 400px);
   gap: 28px; justify-content: center; padding: 16px 20px; height: 100vh; }
 .table { display: grid; grid-template-rows: 104px auto 104px; gap: 12px; align-content: center; }
 .player { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-content: center; overflow: hidden; }
@@ -56,7 +56,7 @@ form { display: grid; gap: 12px; } label { display: grid; gap: 4px; font-weight:
 label.check { display: flex; gap: 8px; font-weight: 400; } #swap { justify-self: start; }
 select { font: inherit; padding: 7px; width: 100%; } .hint { margin: 0; font-size: 13px; color: var(--soft); }
 @media (max-width: 860px) {
-  main { --board: calc(100vw - 32px); grid-template-columns: minmax(0, 1fr); height: auto; padding: 16px; gap: 14px; }
+  main { --board: calc(100vw - 60px); grid-template-columns: minmax(0, 1fr); height: auto; padding: 16px; gap: 14px; }
   .table { grid-template-rows: auto auto auto; }
   .player { min-height: 62px; }
   /* Fixed height, so the board stays put while a replay runs. */
@@ -91,3 +91,17 @@ dialog.wide { width: min(760px, calc(100vw - 24px)); max-height: 84vh; }
 }
 .buttons button { white-space: nowrap; }
 @media (max-width: 860px) { aside header { flex-wrap: wrap; gap: 10px; } }
+/* Stockfish's view: the taller the white part, the better White stands. */
+#row { display: flex; gap: 8px; width: calc(var(--board) + 28px); }
+#bar { position: relative; width: 20px; border-radius: 4px; overflow: hidden; background: #2a3430; border: 1px solid var(--line); }
+#bar i { position: absolute; inset: auto 0 0; background: #f4f6f3; transition: height .3s; }
+#bar span { position: absolute; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+#bar span.up { bottom: 5px; color: #1b2320; } #bar span.down { top: 5px; color: #f4f6f3; }
+#bar.unknown { opacity: .45; } #bar.off { visibility: hidden; }
+#analysis { margin: 0; font-size: 14px; color: var(--soft); min-height: 1.45em; }
+#analysis b { color: var(--ink); font-weight: 600; } #analysis b.blunder, #analysis b.mistake { color: var(--bad); }
+#moves em { font-style: normal; font-weight: 700; margin-left: 2px; color: var(--soft); }
+#moves em.blunder, #moves em.mistake { color: var(--bad); }
+.table > .player { width: calc(var(--board) + 28px); padding-left: 28px; } .table > .player.active { padding-left: 33px; }
+@media (prefers-reduced-motion: reduce) { #bar i { transition: none; } }
+.player .name small { white-space: nowrap; display: inline-block; }

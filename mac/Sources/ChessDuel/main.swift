@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let name = item.representedObject as? String, !["new", "games"].contains(name) else { return true }
         if name == "auto" { item.state = game?.enabled["autoOn"] == true ? .on : .off }
+        if name == "judge" { item.state = game?.enabled["judgeOn"] == true ? .on : .off }
         return game?.enabled[name] ?? false
     }
 
@@ -73,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         _ = menu("Game", [
             game("New Game…", "new", "n"), game("Finished Games…", "games", "g"), .separator(),
             game("Next Move", "next", "\r"), game("Auto-Play", "auto", "\r", [.command, .shift]), game("Stop Thinking", "stop", "."), game("Take Back", "undo", "z"), .separator(),
-            game("Replay Game", "replay", "r"), .separator(),
+            game("Replay Game", "replay", "r"), game("Show Analysis", "judge", "e"), .separator(),
             game("Save Game as PGN…", "save", "s"),
         ])
         _ = menu("Edit", [

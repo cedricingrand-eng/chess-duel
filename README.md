@@ -4,7 +4,7 @@ Claude, Gemini and ChatGPT play each other, one move per click, with a strict re
 
 Two versions share the same game code in `lib/` and `public/`:
 
-- **Mac app** (`mac/`): build with `mac/scripts/build_app.sh`, which writes `mac/dist/Chess Duel.app`. `mac/scripts/make_dmg.sh` builds the DMG. Run `npm install` first in a fresh copy. AI Settings (Cmd-,) picks a command-line client or an API key for each AI. Keys are kept in the Keychain. The game is saved in `~/Library/Application Support/Chess Duel`.
+- **Mac app** (`mac/`): build with `mac/scripts/build_app.sh`, which writes `mac/dist/Chess Duel.app`. `mac/scripts/make_dmg.sh` builds the DMG. Run `npm install` first in a fresh copy. The first build also builds Stockfish (`mac/scripts/build_stockfish.sh`, about 100 MB of downloads and program files in `engine/`). AI Settings (Cmd-,) picks a command-line client or an API key for each AI. Keys are kept in the Keychain. The game is saved in `~/Library/Application Support/Chess Duel`.
 - **Browser version**: command-line clients only.
 
 ## Browser version
@@ -14,6 +14,11 @@ Two versions share the same game code in `lib/` and `public/`:
 - **Auto-play:** plays to the end without clicks. Three illegal moves in a turn lose the game. Lasting errors pause it.
 - **Replay:** steps through the current or finished game on the board (arrow keys work too).
 - **Finished games:** kept in `data/games` (Mac app: `games` next to its saved game), with a score per model. Deleting one also removes it from the score.
+- **Stockfish:** an opponent from about 1320 Elo to full strength, and an analyst: evaluation bar, marks for inaccuracies (?!), mistakes (?) and blunders (??), and accuracy per player. The AIs never see the analysis. The browser version uses `engine/stockfish` or Homebrew's copy.
 - **Referee:** `lib/game.js`. Three illegal moves in a turn pause the game: try again or forfeit. Quota or network errors never count as illegal moves.
 - **Saved game:** `data/current.json`, reopened at the next start.
 - **Tests:** `npm test`
+
+## Stockfish licence
+
+The Mac app contains [Stockfish 19](https://github.com/official-stockfish/Stockfish/tree/sf_19), unmodified, under the GNU General Public License version 3. It runs as a separate program. The licence and source details are in the app under `Contents/Resources/Stockfish`. When giving the DMG to others, offer the matching source with it: `engine/source` holds the source archive and the neural network.

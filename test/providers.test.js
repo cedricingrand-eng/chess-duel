@@ -53,5 +53,5 @@ test('lists models per connection, and separates "not set up" from faults', asyn
     'chatgpt@api:gpt-6.3-astra:medium', 'chatgpt@api:gpt-6.3-astra:high', 'chatgpt@api:gpt-6-luna:medium', 'chatgpt@api:gpt-6-luna:high']);
   assert.equal(toPlayer('claude@api:claude-old', all.models).via, 'api');
   const cli = await makePlayers({ run: async t => { if (t === 'codex') throw new Error('Codex is not installed.'); return { out: '', err: 'signed out', code: 1 }; } }).listModels();
-  assert.equal(cli.missing[0].engine, 'chatgpt'); assert.match(cli.warning, /Gemini.*signed out/); assert.equal(cli.models.length, 5);
+  assert.equal(cli.missing[0].engine, 'chatgpt'); assert.match(cli.warning, /Gemini.*signed out/); assert.equal(cli.models.filter(m => m.engine !== 'stockfish').length, 5); assert.equal(cli.models.find(m => m.id === 'stockfish:full').via, 'local');
 });

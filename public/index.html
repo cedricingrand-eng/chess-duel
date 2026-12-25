@@ -12,7 +12,7 @@
 <main>
   <section class="table" aria-label="Board">
     <div class="player" id="player-b"></div>
-    <div id="board" role="img" aria-label="Chess board"></div>
+    <div id="row"><div id="bar" role="img"><i></i><span></span></div><div id="board" role="img" aria-label="Chess board"></div></div>
     <div class="player" id="player-w"></div>
   </section>
   <aside>
@@ -23,6 +23,7 @@
     </header>
     <p id="past" class="hint" hidden></p>
     <p id="status" role="status"></p>
+    <p id="analysis" hidden></p>
     <div id="notice" hidden></div>
     <div class="actions">
       <button id="next" class="primary">Next move</button>
@@ -47,6 +48,7 @@
       <button id="leave" class="quiet" hidden>Back to current game</button>
       <button id="live" class="quiet" hidden>Back to current position</button>
       <button id="undo" class="quiet">Take back</button>
+      <button id="judge" class="quiet">Hide analysis</button>
       <a id="pgn" class="quiet" href="/api/pgn">Save game (PGN)</a>
     </footer>
   </aside>

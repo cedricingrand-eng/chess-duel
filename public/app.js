@@ -1,11 +1,15 @@
 const $ = id => document.getElementById(id);
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-const AIS = { claude: 'Claude', gemini: 'Gemini', chatgpt: 'ChatGPT' };
+const AIS = { claude: 'Claude', gemini: 'Gemini', chatgpt: 'ChatGPT', stockfish: 'Stockfish' };
+const MARKS = { blunder: '??', mistake: '?', inaccuracy: '?!' };
 const SIDE = { w: 'White', b: 'Black' };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
 // viewing: how many half-moves are on the board while looking back (0 = start position), or null for the live game.
 // game: what is on screen. It is the current game, unless a finished one was opened from the list.
 let current = null, past = null, game = null, viewing = null, replaying = null, lastKey = '', busy = false, offline = false;
+
+let judging = true; // showing Stockfish's analysis
+try { judging = localStorage.getItem('judging') !== 'no'; } catch { /* stays on */ }
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
@@ -53,6 +57,12 @@ function drawPlayer(color, upto) {
   name.append(el('small', '', SIDE[color]));
   if (game.players[color].via === 'api') name.append(el('small', '', 'via API'));
   if (illegal) name.append(el('small', 'bad', `${illegal} illegal ${illegal === 1 ? 'try' : 'tries'}`));
+  const judged = judging ? game.review?.slice(0, upto).filter((r, i) => r && game.plies[i].color === color) ?? [] : [];
+  if (judged.length) {
+    const n = el('small', '', `${Math.round(judged.reduce((sum, r) => sum + r.accuracy, 0) / judged.length)}% accuracy`);
+    n.title = 'How close the moves so far came to Stockfish\'s choices';
+    name.append(n);
+  }
   const text = el('div');
   const say = el('p', '', last ? `${last.san}: ${last.comment}` : 'No move yet.');
   say.title = say.textContent;
@@ -67,8 +77,10 @@ function drawMoves(shown) {
   game.plies.forEach((p, i) => {
     if (i % 2 === 0) box.append(el('span', '', `${i / 2 + 1}.`));
     const b = el('button', i === shown - 1 ? 'shown' : '', p.san);
+    const mark = judging && game.review?.[i]?.mark;
+    if (mark) b.append(el('em', mark, MARKS[mark]));
     if (p.rejected.length) b.append(el('i', '', `${p.rejected.length} illegal`));
-    b.title = [`${p.seconds}s`, p.comment, ...p.rejected.map(r => `Rejected ${r.move}: ${r.why}`)].join('\n');
+    b.title = [`${p.seconds}s`, p.comment, ...(mark ? [verdict(i)] : []), ...p.rejected.map(r => `Rejected ${r.move}: ${r.why}`)].join('\n');
     b.onclick = () => { pauseReplay(); show(i + 1); };
     box.append(b);
   });
@@ -80,6 +92,31 @@ function drawMoves(shown) {
     if (a.top < b.top) box.scrollTop -= b.top - a.top + 8;
     if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 8;
   }
+}
+
+const verdict = i => { const { mark, better } = game.review[i]; return `${mark[0].toUpperCase()}${mark.slice(1)}.${better ? ` Better was ${better}.` : ''}`; };
+
+function drawAnalysis(shown) {
+  const bar = $('bar'), line = $('analysis'), number = bar.querySelector('span');
+  const ply = game?.plies[shown - 1], known = ply?.eval, on = judging && !!game;
+  bar.classList.toggle('off', !on);
+  line.hidden = !on;
+  $('judge').textContent = judging ? 'Hide analysis' : 'Show analysis';
+  if (!on) return;
+  bar.classList.toggle('unknown', !!ply && !known);
+  if (known || !ply) {
+    const win = known?.win ?? 52;
+    bar.querySelector('i').style.height = `${win}%`;
+    number.className = win >= 50 ? 'up' : 'down';
+    number.textContent = known ? known.text.replace(/^[+-]/, '') : '';
+    const at = `Stockfish: ${known ? `${win}% for White` : 'start position'}`;
+    bar.title = at;
+    bar.setAttribute('aria-label', at);
+  }
+  if (!ply) return line.replaceChildren('Start position.');
+  if (!known) return line.replaceChildren(game.analysisError ? `Analysis is not available. ${game.analysisError}` : `Analysing ${ply.san}…`);
+  const mark = game.review?.[shown - 1]?.mark;
+  line.replaceChildren('Stockfish: ', el('b', '', known.text), ...(mark ? [' ', el('b', mark, verdict(shown - 1))] : []));
 }
 
 function drawNotice() {
@@ -160,13 +197,14 @@ function render() {
   if (past) $('past').textContent = `Finished game from ${when(past.date)}`;
   $('pgn').href = past ? `/api/pgn?id=${past.id}` : '/api/pgn';
   $('undo').disabled = !!past || !count || thinking || auto;
-  $('pgn').hidden = !game?.plies.length;
+  $('pgn').hidden = $('judge').hidden = !game?.plies.length;
   $('live').hidden = viewing === null;
-  native?.menus({ next: !$('next').disabled && !$('next').hidden, auto: !!game && !over && !offline, autoOn: auto, replay: count > 0, stop: thinking, undo: !$('undo').disabled, save: !!game?.plies.length });
-  const key = JSON.stringify([game && { ...game, thinkingFor: 0 }, viewing, offline]);
+  native?.menus({ next: !$('next').disabled && !$('next').hidden, auto: !!game && !over && !offline, autoOn: auto, replay: count > 0, stop: thinking, undo: !$('undo').disabled, save: !!game?.plies.length, judge: count > 0, judgeOn: judging });
+  const key = JSON.stringify([game && { ...game, thinkingFor: 0 }, viewing, offline, judging]);
   if (key === lastKey) return; // only redraw on change, so scrolling and tooltips survive polling
   lastKey = key;
   drawNotice();
+  drawAnalysis(viewing ?? game?.plies.length ?? 0);
   if (!game) return drawBoard(START, null, false);
   const shown = viewing ?? game.plies.length;
   const ply = game.plies[shown - 1];
@@ -186,7 +224,10 @@ async function act(name, body = {}) {
 
 async function poll() {
   if (!busy) {
-    try { const s = await api('state'); if (!busy) current = s.game; offline = false; } catch { offline = true; }
+    try { const s = await api('state'); if (!busy) current = s.game; offline = false;
+      // An older game is still being analysed: fetch what has been found so far.
+      if (past && !past.analysisError && past.plies.some(p => !p.eval)) { const { id } = past, found = (await api(`past?id=${id}`)).game; if (past?.id === id) past = found; }
+    } catch { offline = true; }
     render();
   }
   setTimeout(poll, current?.phase === 'thinking' ? 400 : 1500);
@@ -263,7 +304,7 @@ async function loadModels() {
     for (const s of [white, black]) {
       s.replaceChildren(...Object.entries(AIS).map(([engine, name]) => {
         const g = el('optgroup'), list = of(engine);
-        g.label = list[0]?.via === 'api' ? `${name} (API key, billed per use)` : `${name} (command-line client)`;
+        g.label = engine === 'stockfish' ? 'Stockfish (chess engine, runs on this Mac)' : list[0]?.via === 'api' ? `${name} (API key, billed per use)` : `${name} (command-line client)`;
         g.append(...list.map(m => new Option(m.label, m.id)));
         if (!list.length) { const o = new Option(native ? 'Not available. See AI Settings.' : 'Not available'); o.disabled = true; g.append(o); }
         return g;
@@ -296,6 +337,7 @@ $('undo').onclick = () => act('undo');
 $('forfeit').onclick = () => act('forfeit');
 $('auto').onclick = () => act('auto');
 $('pause').onclick = () => act('pause');
+$('judge').onclick = () => { judging = !judging; try { localStorage.setItem('judging', judging ? 'yes' : 'no'); } catch { /* only for now, then */ } render(); };
 $('live').onclick = () => { pauseReplay(); show(Infinity); };
 $('play').onclick = playReplay;
 $('back').onclick = () => step(-1);
@@ -315,7 +357,7 @@ if (native) {
   $('pgn').onclick = e => { e.preventDefault(); native.exportGame(past?.id); };
   window.menu = name => {
     if (document.querySelector('dialog[open]')) return;
-    const b = $({ new: 'open-new', next: 'next', auto: game?.auto ? 'pause' : 'auto', stop: 'stop', undo: 'undo', save: 'pgn', replay: 'play', games: 'open-games' }[name]);
+    const b = $({ new: 'open-new', next: 'next', auto: game?.auto ? 'pause' : 'auto', stop: 'stop', undo: 'undo', save: 'pgn', replay: 'play', games: 'open-games', judge: 'judge' }[name]);
     if (!b.hidden && !b.disabled) b.click();
   };
 }

@@ -82,7 +82,7 @@ final class GameWindow: NSObject, WKURLSchemeHandler, WKScriptMessageHandlerWith
         switch cmd {
         case "run":
             tools.run(id: body["id"] as? Int ?? 0, tool: body["tool"] as? String ?? "", args: body["args"] as? [String] ?? [],
-                      input: body["input"] as? String ?? "", files: body["files"] as? [String: String] ?? [:],
+                      input: body["input"] as? String ?? "", files: body["files"] as? [String: String] ?? [:], answers: body["answers"] as? Int ?? 0,
                       timeout: body["timeout"] as? Double ?? 600) {
                 switch $0 {
                 case .success(let result): reply(result, nil)

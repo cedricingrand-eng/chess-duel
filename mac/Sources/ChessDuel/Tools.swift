@@ -5,7 +5,7 @@ struct Failure: LocalizedError {
     init(_ text: String) { errorDescription = text }
 }
 
-/// Runs the two official command-line tools, using the user's own sign-in. Nothing else can be launched from the page.
+/// Runs the official command-line tools, using the user's own sign-in, and the Stockfish inside this app. Nothing else can be launched from the page.
 final class Tools {
     private var running: [Int: Process] = [:]   // main thread only
     private var activity: [Int: NSObjectProtocol] = [:]
@@ -16,6 +16,7 @@ final class Tools {
         "agy": ("Antigravity CLI", ["/opt/homebrew/bin/agy", "\(home)/.local/bin/agy", "/usr/local/bin/agy"]),
         "codex": ("Codex", ["/opt/homebrew/bin/codex", "\(home)/.local/bin/codex", "/usr/local/bin/codex",
                             "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]),
+        "stockfish": ("Stockfish", [Bundle.main.bundlePath + "/Contents/Helpers/stockfish"]),
     ]
     static func path(_ tool: String) -> String? { known[tool]?.paths.first(where: FileManager.default.isExecutableFile) }
 
@@ -28,7 +29,7 @@ final class Tools {
         return env
     }
 
-    func run(id: Int, tool: String, args: [String], input: String = "", files: [String: String] = [:], timeout: Double,
+    func run(id: Int, tool: String, args: [String], input: String = "", files: [String: String] = [:], answers: Int = 0, timeout: Double,
              done: @escaping (Result<[String: Any], Error>) -> Void) {
         guard let name = Self.known[tool]?.name else { return done(.failure(Failure("Unknown tool"))) }
         guard let path = Self.path(tool) else {
@@ -59,11 +60,22 @@ final class Tools {
         // Read both streams side by side, so a full pipe can never block the tool.
         var out = Data(), err = Data()
         let group = DispatchGroup(), queue = DispatchQueue.global(qos: .userInitiated)
-        queue.async(group: group) { out = stdout.fileHandleForReading.readDataToEndOfFile() }
+        queue.async(group: group) {
+            guard answers > 0 else { out = stdout.fileHandleForReading.readDataToEndOfFile(); return }
+            // Stockfish quits as soon as its input closes, so that waits until every answer is in.
+            var closed = false
+            while case let part = stdout.fileHandleForReading.availableData, !part.isEmpty {
+                out.append(part)
+                if !closed, String(decoding: out, as: UTF8.self).components(separatedBy: "\nbestmove ").count > answers {
+                    closed = true
+                    try? stdin.fileHandleForWriting.close()
+                }
+            }
+        }
         queue.async(group: group) { err = stderr.fileHandleForReading.readDataToEndOfFile() }
         queue.async(group: group) {
             try? stdin.fileHandleForWriting.write(contentsOf: Data(input.utf8))
-            try? stdin.fileHandleForWriting.close()
+            if answers == 0 { try? stdin.fileHandleForWriting.close() }
         }
         queue.async(group: group) { process.waitUntilExit() }
         group.notify(queue: .main) { [weak self] in

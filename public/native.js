@@ -12,8 +12,8 @@ async function job(cmd, data, signal) {
   try { return await call(cmd, { id, ...data }); }
   finally { signal?.removeEventListener('abort', cancel); }
 }
-const run = (tool, args, { input = '', signal, timeout = 10 * 60_000, files = {} } = {}) =>
-  job('run', { tool, args, input, files, timeout: timeout / 1000 }, signal);
+const run = (tool, args, { input = '', signal, timeout = 10 * 60_000, files = {}, answers = 0 } = {}) =>
+  job('run', { tool, args, input, files, answers, timeout: timeout / 1000 }, signal);
 // The app adds the key itself; this page never sees it.
 const http = (engine, kind, { body = '', signal } = {}) => job('http', { engine, kind, body }, signal);
 

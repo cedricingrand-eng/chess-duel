@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFile
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createController } from './lib/controller.js';
-import { ask, listModels } from './lib/players.js';
+import { analyse, ask, listModels } from './lib/players.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5210;
@@ -35,7 +35,7 @@ const store = {
   write: (id, data) => writeJson(file(id), data),
   remove: id => unlinkSync(file(id)),
 };
-const chess = createController({ ask, listModels, write: data => writeJson(saveFile, data), saved, store });
+const chess = createController({ ask, listModels, analyse, write: data => writeJson(saveFile, data), saved, store });
 
 const server = createServer(async (req, res) => {
   const send = (code, body, type = 'application/json', extra = {}) => {
