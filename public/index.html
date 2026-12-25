@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Duel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='90'>♞</text></svg>">
+<script type="importmap">{ "imports": { "chess.js": "/vendor/chess.js" } }</script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section class="table" aria-label="Board">
+    <div class="player" id="player-b"></div>
+    <div id="board" role="img" aria-label="Chess board"></div>
+    <div class="player" id="player-w"></div>
+  </section>
+  <aside>
+    <header>
+      <h1>Chess Duel</h1>
+      <span class="buttons"><button id="open-games" class="quiet">Games</button>
+      <button id="open-new" class="quiet">New game</button></span>
+    </header>
+    <p id="past" class="hint" hidden></p>
+    <p id="status" role="status"></p>
+    <div id="notice" hidden></div>
+    <div class="actions">
+      <button id="next" class="primary">Next move</button>
+      <button id="auto">Auto-play</button>
+      <button id="pause" class="primary" hidden>Pause auto-play</button>
+      <button id="stop" hidden>Stop</button>
+      <button id="forfeit" hidden>Forfeit</button>
+    </div>
+    <div id="moves" aria-label="Moves"></div>
+    <div id="replay" role="group" aria-label="Replay" hidden>
+      <div class="actions">
+        <button id="play">Replay game</button>
+        <button id="back" aria-label="Previous move" title="Previous move (left arrow)">‹</button>
+        <button id="forward" aria-label="Next move in replay" title="Next move (right arrow)">›</button>
+        <select id="speed" aria-label="Replay speed">
+          <option value="4000">Slow</option><option value="1800" selected>Normal</option><option value="600">Fast</option>
+        </select>
+      </div>
+      <div class="track"><input type="range" id="seek" min="0" step="1" aria-label="Position in the game"><span id="where"></span></div>
+    </div>
+    <footer>
+      <button id="leave" class="quiet" hidden>Back to current game</button>
+      <button id="live" class="quiet" hidden>Back to current position</button>
+      <button id="undo" class="quiet">Take back</button>
+      <a id="pgn" class="quiet" href="/api/pgn">Save game (PGN)</a>
+    </footer>
+  </aside>
+</main>
+<dialog id="new-dialog">
+  <form method="dialog" id="new-form">
+    <h2>New game</h2>
+    <label>White <select name="white" required></select></label>
+    <button type="button" id="swap" class="quiet">Swap colours</button>
+    <label>Black <select name="black" required></select></label>
+    <label class="check"><input type="checkbox" name="showLegal"> Give both AIs the list of legal moves</label>
+    <p class="hint">Off is the harder test: each AI has to work out what is legal.</p>
+    <label class="check"><input type="checkbox" name="auto"> Play automatically to the end</label>
+    <p class="hint">In auto-play, three illegal moves in one turn lose the game.</p>
+    <p id="form-note" class="hint"></p>
+    <div class="actions">
+      <button type="submit" class="primary" id="start" disabled>Start game</button>
+      <button type="button" id="ai-settings" hidden>AI Settings…</button>
+      <button type="button" id="cancel-new">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="games-dialog" class="wide">
+  <header><h2>Finished games</h2><button type="button" id="close-games" class="quiet">Close</button></header>
+  <div id="games-body"></div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

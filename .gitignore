@@ -1,0 +1,4 @@
+node_modules/
+data/
+mac/.build-*/
+mac/dist*/
