@@ -20,7 +20,7 @@ Source: https://github.com/official-stockfish/Stockfish/archive/refs/tags/sf_$(<
 Neural network, built into the program: https://tests.stockfishchess.org/api/nn/$(cd ../engine/source && ls nn-*.nnue)
 Built with: make profile-build ARCH=apple-silicon COMP=clang
 TXT
-cp Support/Credits.html "$APP/Contents/Resources/"
+cp Support/Credits.html ../LICENSE "$APP/Contents/Resources/"
 cp Support/AppIcon.icns "$APP/Contents/Resources/"
 cp ../public/* "$APP/Contents/Resources/web/"
 cp ../lib/{game,cli,controller,history,stockfish,analysis}.js "$APP/Contents/Resources/web/lib/"
